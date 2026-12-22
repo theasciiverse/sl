@@ -7,7 +7,17 @@
 # Leaves ./sl. Upstream's Makefile is one cc line with -lncurses fixed in
 # it, so the same line is run here with this platform's libraries.
 set -eu
-if [ -f /etc/alpine-release ]; then
+if [ -n "${MSYSTEM:-}" ]; then
+  # Windows (MSYS2): PDCurses in the console (asciiverse/win-pdcurses.sh),
+  # linked statically; sl.c needs no change
+  sh asciiverse/win-pdcurses.sh
+  pdc=$(cygpath -m "$PWD/build/pdcurses")
+  rm -f sl.exe
+  "${CC:-cc}" -std=gnu11 -O2 -Wall -DPDC_WIDE -DPDC_FORCE_UTF8 -I"$pdc" -static \
+    -o sl.exe sl.c "$pdc/pdcurses.a"
+  strip sl.exe
+  exit 0
+elif [ -f /etc/alpine-release ]; then
   apk add --no-cache build-base ncurses-dev ncurses-static >/dev/null
   libs="-static -lncursesw"
 elif [ "$(uname)" = Darwin ]; then
